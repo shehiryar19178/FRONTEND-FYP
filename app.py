@@ -1,92 +1,3 @@
-# import streamlit as st
-# from streamlit_option_menu import option_menu
-# from sections.about import about_page
-# from sections.auth import login_page
-# from sections.ai_analysis import ai_analysis_view
-# from sections.profile import profile_page
-# from sections.appointment import scheduler_page
-# import base64
-
-# # Set Page Configurations (Optional)
-# # st.set_page_config(page_title="MediCo", layout="centered")
-
-# # Read the MediCo logo and convert it to base64
-# file_path = "assets/medico_logo(3).png"
-# with open(file_path, "rb") as image_file:
-#     encoded_string = base64.b64encode(image_file.read()).decode()
-
-# # Sidebar logo display with round border
-# st.sidebar.markdown(
-#     f"""
-#     <style>
-#     .sidebar-logo img {{
-#         border-radius: 50%;
-#         border: 3px solid #4CAF50; /* Optional: Add a border color */
-#         display: block;
-#         margin-left: auto;
-#         margin-right: auto;
-#     }}
-#     </style>
-#     <div class="sidebar-logo">
-#         <img src="data:image/png;base64,{encoded_string}" alt="MediCo Logo" style="width: 150px;">
-#     </div>
-#     """,
-#     unsafe_allow_html=True
-# )
-
-# # Streamlit App Sidebar Navigation
-# st.sidebar.title("MediCo")
-# menu = st.sidebar.selectbox(
-#     "Select a page",
-#     ["About", "Login", "AI Assistant", "User Profile", "Schedule Appointment"]
-# )
-
-# # Custom CSS to fix the cursor issue and prevent contenteditable in the dropdown
-# st.markdown(
-#     """
-#     <style>
-#     .stSelectbox div[contenteditable="true"] {
-#         caret-color: transparent !important;
-#     }
-
-#     /* Set cursor to pointer for the dropdown */
-#     .stSelectbox div {
-#         cursor: pointer !important;
-#     }
-
-#     /* Override Streamlit's internal styling that turns dropdown into contenteditable */
-#     .stSelectbox [contenteditable="true"] {
-#         pointer-events: none !important;
-#         caret-color: transparent !important;
-#     }
-#     </style>
-#     """,
-#     unsafe_allow_html=True
-# )
-
-# # Centralized Placeholder for Page Content
-# content_placeholder = st.container()
-
-# # Navigation Logic with Single Placeholder
-# def render_page(menu_selection):
-#     content_placeholder.empty()  # Clear previous content
-#     with content_placeholder:
-#         if menu_selection == "About":
-#             about_page()
-#         elif menu_selection == "Login":
-#             login_page()
-#         elif menu_selection == "AI Assistant":
-#             ai_analysis_view()
-#         elif menu_selection == "User Profile":
-#             profile_page()
-#         elif menu_selection == "Schedule Appointment":
-#             scheduler_page()
-
-# # Render the selected page
-# render_page(menu)
-
-
-
 import streamlit as st
 from streamlit_option_menu import option_menu
 from sections.about import about_page
@@ -95,88 +6,139 @@ from sections.ai_analysis import ai_analysis_view
 from sections.profile import profile_page
 from sections.appointment import scheduler_page
 import base64
+import time
 
-# Set Page Configurations (Optional)
-# st.set_page_config(page_title="MediCo", layout="centered")
+# 1. Page Configuration (Must be the very first Streamlit command)
+st.set_page_config(
+    page_title="MediCo | AI Healthcare & Security Portal",
+    page_icon="🏥",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 
-def display_sidebar_logo():
-    file_path = "assets/medico_logo(3).png"  # Adjust the path to your logo file
-    with open(file_path, "rb") as image_file:
-        encoded_string = base64.b64encode(image_file.read()).decode()
-    
-    st.sidebar.markdown(
-        f"""
-        <div style="text-align:center;">
-            <img src="data:image/png;base64,{encoded_string}" alt="MediCo Logo" style="
-                width:130px; 
-                height:130px; 
-                border-radius:50%; 
-                border: 4px solid #4CAF50;
-                margin-bottom: 20px;  /* Space between logo and menu */
-            ">
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+# 2. Initialize Security Session States
+if "authenticated" not in st.session_state:
+    st.session_state["authenticated"] = False
+if "user_email" not in st.session_state:
+    st.session_state["user_email"] = None
+if "last_activity" not in st.session_state:
+    st.session_state["last_activity"] = time.time()
 
-# Call the function to display the logo
-display_sidebar_logo()
+# Session Timeout Security (Auto-logout after 15 minutes of inactivity)
+SESSION_TIMEOUT = 900  # 15 minutes in seconds
+if st.session_state["authenticated"]:
+    if time.time() - st.session_state["last_activity"] > SESSION_TIMEOUT:
+        st.session_state["authenticated"] = False
+        st.session_state["user_email"] = None
+        st.warning("🔒 Session expired due to inactivity. Please login again.")
+    else:
+        st.session_state["last_activity"] = time.time()
 
-# Sidebar Navigation
-with st.sidebar:
-    menu = option_menu(
-        menu_title="MediCo",  # Menu title
-        options=["About", "Login", "AI Assistant", "User Profile", "Schedule Appointment"],  # Options
-        default_index=0,  # Start on the first option
-        icons=["info-circle", "person", "robot", "person", "calendar"],  # FontAwesome Unicode icons
-        styles={
-            "container": {"padding": "5px", "background-color": "#333"},
-            "nav-link": {
-                "font-size": "16px",
-                "margin": "10px 0",
-                "padding": "10px",
-                "border-radius": "4px",
-                "color": "#f0f0f0",
-                "--hover-color": "#4CAF50",
-            },
-            "nav-link-selected": {
-                "background-color": "#4CAF50",
-                "color": "white",
-                "font-weight": "bold",
-                "border-radius": "8px",
-            },
-        },
-    )
-    st.markdown(
+# 3. Global Professional CSS (Hide Deploy button, style cards & sidebar)
+st.markdown(
     """
     <style>
+    /* Hide Streamlit default Deploy button & Main Menu */
+    .stDeployButton {display: none !important;}
+    #MainMenu {visibility: hidden !important;}
+    footer {visibility: hidden !important;}
+
+    /* Sidebar Styling */
     [data-testid="stSidebar"] {
-        width: 330px;
-        min-width: 330px;
-        max-width: 330px;
-        background-color: #333;  /* Dark sidebar */
-    }
-    /* Lock cursor to default within the sidebar */
-    .css-1d391kg {
-        cursor: default !important;
-    }
-    /* Prevent col-resize on hover */
-    div[data-testid="stSidebar"] {
+        background-color: #1e293b;
         cursor: default !important;
     }
 
+    /* Smooth container padding */
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
     </style>
     """,
     unsafe_allow_html=True
 )
 
-# Centralized Placeholder for Page Content
-content_placeholder = st.container()
+def display_sidebar_logo():
+    file_path = "assets/medico_logo(3).png"
+    with open(file_path, "rb") as image_file:
+        encoded_string = base64.b64encode(image_file.read()).decode()
 
-# Navigation Logic with Single Placeholder
+    st.sidebar.markdown(
+        f"""
+        <div style="text-align:center; padding-top: 10px;">
+            <img src="data:image/png;base64,{encoded_string}" alt="MediCo Logo" style="
+                width: 115px; 
+                height: 115px; 
+                border-radius: 50%; 
+                border: 3px solid #22c55e;
+                box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+                margin-bottom: 10px;
+            ">
+            <h2 style="color: #ffffff; margin: 0; font-family: sans-serif; letter-spacing: 1px;">MediCo</h2>
+            <p style="color: #94a3b8; font-size: 12px; margin-bottom: 15px;">Secure AI Healthcare System</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+display_sidebar_logo()
+
+# 4. Sidebar Navigation Menu
+with st.sidebar:
+    # Show Security Status Badge
+    if st.session_state["authenticated"]:
+        st.success(f"🔓 Verified: {st.session_state.get('user_email', 'User')}")
+    else:
+        st.info("🔒 Guest Mode (Login Required for Features)")
+
+    menu = option_menu(
+        menu_title=None,
+        options=["About", "Login", "AI Assistant", "User Profile", "Schedule Appointment"],
+        default_index=0,
+        icons=["info-circle", "shield-lock", "robot", "person-badge", "calendar-check"],
+        styles={
+            "container": {"padding": "5px", "background-color": "#1e293b"},
+            "icon": {"color": "#22c55e", "font-size": "18px"},
+            "nav-link": {
+                "font-size": "15px",
+                "margin": "6px 0",
+                "padding": "10px 14px",
+                "border-radius": "8px",
+                "color": "#e2e8f0",
+                "--hover-color": "#334155",
+            },
+            "nav-link-selected": {
+                "background-color": "#22c55e",
+                "color": "#ffffff",
+                "font-weight": "600",
+                "border-radius": "8px",
+            },
+        },
+    )
+
+    # Logout Button when logged in
+    if st.session_state["authenticated"]:
+        st.markdown("---")
+        if st.button("🚪 Secure Logout", use_container_width=True):
+            st.session_state["authenticated"] = False
+            st.session_state["user_email"] = None
+            st.rerun()
+
+# 5. Centralized Navigation with Route Protection (Security Guard)
+content_placeholder = st.container()
+PROTECTED_PAGES = ["AI Assistant", "User Profile", "Schedule Appointment"]
+
 def render_page(menu_selection):
-    content_placeholder.empty()  # Clear previous content
+    content_placeholder.empty()
     with content_placeholder:
+        # Check if user is trying to access a protected page without login
+        if menu_selection in PROTECTED_PAGES and not st.session_state["authenticated"]:
+            st.error("🚫 **Access Denied (401 Unauthorized):** You must log in to access this medical module.")
+            st.info("Please sign in below to verify your identity and unlock AI Analysis, Profile, and Appointments.")
+            login_page()
+            return
+
         if menu_selection == "About":
             about_page()
         elif menu_selection == "Login":
@@ -188,14 +150,4 @@ def render_page(menu_selection):
         elif menu_selection == "Schedule Appointment":
             scheduler_page()
 
-# Render the selected page
 render_page(menu)
-
-
-
-
-
-
-
-
-

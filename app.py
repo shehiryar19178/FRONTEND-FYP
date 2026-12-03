@@ -8,24 +8,28 @@ from sections.appointment import scheduler_page
 import base64
 import time
 
-# 1. Page Configuration (Must be the very first Streamlit command)
+# 1. Page Configuration
 st.set_page_config(
-    page_title="MediCo | AI Healthcare & Security Portal",
+    page_title="MediCo | AI Healthcare Portal",
     page_icon="🏥",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# 2. Initialize Security Session States
+# 2. Initialize Session States
 if "authenticated" not in st.session_state:
     st.session_state["authenticated"] = False
 if "user_email" not in st.session_state:
     st.session_state["user_email"] = None
 if "last_activity" not in st.session_state:
     st.session_state["last_activity"] = time.time()
+if "guest_chat_count" not in st.session_state:
+    st.session_state["guest_chat_count"] = 0
+if "redirect_to_login" not in st.session_state:
+    st.session_state["redirect_to_login"] = False
 
-# Session Timeout Security (Auto-logout after 15 minutes of inactivity)
-SESSION_TIMEOUT = 900  # 15 minutes in seconds
+# Auto-logout after 15 minutes of inactivity
+SESSION_TIMEOUT = 900
 if st.session_state["authenticated"]:
     if time.time() - st.session_state["last_activity"] > SESSION_TIMEOUT:
         st.session_state["authenticated"] = False
@@ -34,25 +38,51 @@ if st.session_state["authenticated"]:
     else:
         st.session_state["last_activity"] = time.time()
 
-# 3. Global Professional CSS (Hide Deploy button, style cards & sidebar)
+# 3. Clean Global CSS
 st.markdown(
     """
     <style>
-    /* Hide Streamlit default Deploy button & Main Menu */
-    .stDeployButton {display: none !important;}
-    #MainMenu {visibility: hidden !important;}
-    footer {visibility: hidden !important;}
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-    /* Sidebar Styling */
-    [data-testid="stSidebar"] {
-        background-color: #1e293b;
-        cursor: default !important;
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
-    /* Smooth container padding */
+    /* Hide Streamlit default header, menu & footer */
+    .stDeployButton, #MainMenu, footer, header[data-testid="stHeader"] {
+        display: none !important;
+    }
+
+    .stApp {
+        background-color: #f8fafc;
+    }
+
+    /* Dark Sleek Sidebar */
+    [data-testid="stSidebar"] {
+        background-color: #0f172a !important;
+        border-right: 1px solid #1e293b;
+    }
+
     .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
+        padding-top: 1.5rem !important;
+        padding-bottom: 2rem !important;
+        max-width: 1240px;
+    }
+
+    /* Primary Emerald Button */
+    div.stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+        color: #ffffff !important;
+        border: none !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        padding: 0.55rem 1.2rem !important;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25) !important;
+        transition: all 0.25s ease !important;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 8px 20px rgba(16, 185, 129, 0.38) !important;
     }
     </style>
     """,
@@ -66,17 +96,17 @@ def display_sidebar_logo():
 
     st.sidebar.markdown(
         f"""
-        <div style="text-align:center; padding-top: 10px;">
+        <div style="text-align:center; padding-top: 8px; padding-bottom: 10px;">
             <img src="data:image/png;base64,{encoded_string}" alt="MediCo Logo" style="
-                width: 115px; 
-                height: 115px; 
+                width: 92px; 
+                height: 92px; 
                 border-radius: 50%; 
-                border: 3px solid #22c55e;
-                box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+                border: 2.5px solid #10b981;
+                box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
                 margin-bottom: 10px;
             ">
-            <h2 style="color: #ffffff; margin: 0; font-family: sans-serif; letter-spacing: 1px;">MediCo</h2>
-            <p style="color: #94a3b8; font-size: 12px; margin-bottom: 15px;">Secure AI Healthcare System</p>
+            <h2 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700;">MediCo AI</h2>
+            <p style="color: #94a3b8; font-size: 11.5px; margin-bottom: 8px;">Smart Healthcare Assistant</p>
         </div>
         """,
         unsafe_allow_html=True
@@ -86,65 +116,73 @@ display_sidebar_logo()
 
 # 4. Sidebar Navigation Menu
 with st.sidebar:
-    # Show Security Status Badge
     if st.session_state["authenticated"]:
-        st.success(f"🔓 Verified: {st.session_state.get('user_email', 'User')}")
-    else:
-        st.info("🔒 Guest Mode (Login Required for Features)")
+        st.markdown(
+            f"""
+            <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4);
+                        padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; color: #6ee7b7; font-size: 12.5px;">
+                🔓 <b>Signed In:</b> {st.session_state.get('user_email', 'User')}
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    default_idx = 2 if st.session_state.get("redirect_to_login", False) else 0
+    if st.session_state.get("redirect_to_login", False):
+        st.session_state["redirect_to_login"] = False
 
     menu = option_menu(
         menu_title=None,
-        options=["About", "Login", "AI Assistant", "User Profile", "Schedule Appointment"],
-        default_index=0,
-        icons=["info-circle", "shield-lock", "robot", "person-badge", "calendar-check"],
+        options=["About", "AI Assistant", "Login", "User Profile", "Schedule Appointment"],
+        default_index=default_idx,
+        icons=["house-door", "chat-dots", "google", "person-circle", "calendar-check"],
         styles={
-            "container": {"padding": "5px", "background-color": "#1e293b"},
-            "icon": {"color": "#22c55e", "font-size": "18px"},
+            "container": {"padding": "4px", "background-color": "#0f172a", "border-radius": "12px"},
+            "icon": {"color": "#34d399", "font-size": "17px"},
             "nav-link": {
-                "font-size": "15px",
-                "margin": "6px 0",
-                "padding": "10px 14px",
-                "border-radius": "8px",
+                "font-size": "14.5px",
+                "font-weight": "500",
+                "margin": "5px 0",
+                "padding": "11px 14px",
+                "border-radius": "10px",
                 "color": "#e2e8f0",
-                "--hover-color": "#334155",
+                "background-color": "#0f172a",
+                "--hover-color": "#1e293b",
             },
             "nav-link-selected": {
-                "background-color": "#22c55e",
+                "background-color": "#10b981",
                 "color": "#ffffff",
                 "font-weight": "600",
-                "border-radius": "8px",
+                "border-radius": "10px",
             },
         },
     )
 
-    # Logout Button when logged in
     if st.session_state["authenticated"]:
         st.markdown("---")
-        if st.button("🚪 Secure Logout", use_container_width=True):
+        if st.button("🚪 Logout", use_container_width=True):
             st.session_state["authenticated"] = False
             st.session_state["user_email"] = None
             st.rerun()
 
-# 5. Centralized Navigation with Route Protection (Security Guard)
+# 5. Page Routing
 content_placeholder = st.container()
-PROTECTED_PAGES = ["AI Assistant", "User Profile", "Schedule Appointment"]
+PROTECTED_PAGES = ["User Profile", "Schedule Appointment"]
 
 def render_page(menu_selection):
     content_placeholder.empty()
     with content_placeholder:
-        # Check if user is trying to access a protected page without login
         if menu_selection in PROTECTED_PAGES and not st.session_state["authenticated"]:
-            st.error("🚫 **Access Denied (401 Unauthorized):** You must log in to access this medical module.")
-            st.info("Please sign in below to verify your identity and unlock AI Analysis, Profile, and Appointments.")
+            st.warning("🔒 **Login Required:** Please sign in with Gmail or your account to view your Profile and Appointments.")
             login_page()
             return
 
         if menu_selection == "About":
             about_page()
-        elif menu_selection == "Login":
-            login_page()
         elif menu_selection == "AI Assistant":
             ai_analysis_view()
+        elif menu_selection == "Login":
+            login_page()
         elif menu_selection == "User Profile":
             profile_page()
         elif menu_selection == "Schedule Appointment":
